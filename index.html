@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Sincronizador de Vídeos do YouTube</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        #log { border: 1px solid #eee; background-color: #f9f9f9; padding: 10px; margin-top: 20px; height: 300px; overflow-y: scroll; }
+    </style>
+</head>
+<body>
+    <h1>Sincronizar Canal do YouTube</h1>
+    <p>Insira o ID do Canal do YouTube (Ex: UC_x5XG1OV2P6uZZ5FSM9Ttw para Google Developers)</p>
+    <input type="text" id="channelId" size="50" placeholder="Cole o ID do canal aqui">
+    <button id="syncButton">Sincronizar</button>
+    <hr>
+    <a href="listar.php">Ver vídeos salvos</a>
+
+    <h2>Log da Sincronização:</h2>
+    <div id="log">Aguardando início...</div>
+
+<script>
+    document.getElementById('syncButton').addEventListener('click', function() {
+        const channelId = document.getElementById('channelId').value.trim();
+        const logDiv = document.getElementById('log');
+        const button = this;
+
+        if (!channelId) {
+            alert('Por favor, insira um ID de canal.');
+            return;
+        }
+
+        logDiv.innerHTML = 'Iniciando sincronização para o canal: ' + channelId + '<br>Por favor, aguarde...<br>';
+        button.disabled = true;
+        button.textContent = 'Sincronizando...';
+        
+        // 1. Criar um objeto FormData para enviar os dados
+        const formData = new FormData();
+        formData.append('channelId', channelId); // A chave 'channelId' deve ser a mesma esperada no $_POST
+
+        // 2. Fazer a requisição fetch usando o método POST
+        fetch('sync.php', {
+            method: 'POST',
+            body: formData // Envia os dados no corpo da requisição
+        })
+        .then(response => {
+            // Verifica se a resposta do servidor foi bem-sucedida (status 200-299)
+            if (!response.ok) {
+                // Se não foi, lança um erro com a mensagem de status
+                throw new Error(`Erro do servidor: ${response.status} ${response.statusText}`);
+            }
+            return response.text(); // Converte a resposta em texto
+        })
+        .then(data => {
+            logDiv.innerHTML = data.replace(/\n/g, '<br>'); // Mostra a saída do PHP, convertendo quebras de linha
+        })
+        .catch(error => {
+            // Captura erros de rede ou o erro lançado acima
+            logDiv.innerHTML = '<strong>Ocorreu um erro na requisição:</strong><br>' + error;
+        })
+        .finally(() => {
+            // Este bloco sempre executa, seja com sucesso ou erro
+            button.disabled = false;
+            button.textContent = 'Sincronizar';
+        });
+    });
+</script>
+</body>
+</html>
